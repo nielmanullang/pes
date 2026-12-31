@@ -1,0 +1,498 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Penghitung Skor Permainan (-75 s/d 75)</title>
+  <style>
+    * { box-sizing: border-box; font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif; }
+    body { background: #f4f6f9; color: #333; padding: 20px; max-width: 1050px; margin: auto; }
+    h1 { text-align: center; margin-bottom: 5px; font-size: 26px; }
+    .subtitle { text-align: center; color: #666; font-size: 13px; margin-bottom: 18px; }
+
+    /* Form Kontrol Atas */
+    .controls {
+      display: flex; gap: 10px; justify-content: center; flex-wrap: wrap;
+      background: white; padding: 14px; border-radius: 10px; box-shadow: 0 2px 6px rgba(0,0,0,0.08);
+      margin-bottom: 18px;
+    }
+    input[type="text"], input[type="number"] {
+      padding: 8px 10px; border: 1px solid #ccc; border-radius: 6px; font-size: 14px;
+    }
+    button {
+      padding: 9px 14px; border: none; border-radius: 6px; cursor: pointer;
+      font-weight: bold; font-size: 14px; transition: opacity 0.2s, transform 0.1s;
+    }
+    button:hover:not(:disabled) { opacity: 0.9; }
+    button:active:not(:disabled) { transform: scale(0.98); }
+    button:disabled { opacity: 0.5; cursor: not-allowed; }
+    .btn-primary { background: #007bff; color: white; }
+    .btn-danger { background: #dc3545; color: white; }
+    .btn-success { background: #28a745; color: white; }
+    .btn-warning { background: #f59e0b; color: white; }
+    .btn-lg { padding: 12px 24px; font-size: 16px; width: 100%; max-width: 360px; }
+    .btn-undo { margin-top: 10px; padding: 8px 16px; font-size: 13px; }
+
+    /* Board Kartu Pemain */
+    .board {
+      display: grid;
+      grid-template-columns: repeat(auto-fit, minmax(180px, 1fr));
+      gap: 12px;
+    }
+    .card {
+      background: white; border: 2px solid #e0e0e0; border-radius: 10px; padding: 14px;
+      box-shadow: 0 2px 5px rgba(0,0,0,0.05); display: flex; flex-direction: column; gap: 8px;
+      min-width: 0;
+    }
+    .card-header { display: flex; justify-content: space-between; align-items: center; }
+    .card-header h3 { margin: 0; font-size: 20px; }
+    .btn-hapus { background: transparent; color: #999; font-size: 18px; padding: 0 4px; line-height: 1; }
+    .btn-hapus:hover { color: #dc3545; }
+
+    .skor { font-size: 32px; font-weight: bold; text-align: center; margin: 2px 0; }
+    .info-row {
+      display: flex; justify-content: space-between; align-items: center;
+      font-size: 12px; color: #555; gap: 4px; flex-wrap: wrap;
+    }
+    .badge {
+      padding: 2px 8px; border-radius: 12px; font-size: 11px; font-weight: bold; color: white;
+    }
+    .badge-aman { background: #17a2b8; }
+    .badge-menang { background: #28a745; }
+    .badge-kalah { background: #dc3545; }
+
+    .card input[type="number"] { width: 100%; text-align: center; font-size: 15px; padding: 7px 6px; }
+    .card.menang { background: #e8f5e9; border-color: #28a745; }
+    .card.kalah { background: #ffebee; border-color: #dc3545; }
+
+    /* Bar Tombol Tambah Global */
+    .submit-bar {
+      text-align: center; margin: 18px 0; padding: 14px;
+      background: white; border-radius: 10px; box-shadow: 0 2px 6px rgba(0,0,0,0.08);
+      display: flex; flex-direction: column; align-items: center;
+    }
+    .submit-note { font-size: 12px; color: #666; margin-top: 8px; }
+
+    /* Histori Penginputan */
+    .history-section {
+      background: white; padding: 16px; border-radius: 10px;
+      box-shadow: 0 2px 6px rgba(0,0,0,0.08); margin-top: 20px;
+    }
+    .history-section h2 { margin-top: 0; font-size: 17px; border-bottom: 2px solid #f0f0f0; padding-bottom: 8px; }
+    .table-wrap { overflow-x: auto; }
+    table { width: 100%; border-collapse: collapse; font-size: 13px; }
+    th, td { border: 1px solid #e5e7eb; padding: 8px 10px; text-align: left; }
+    th { background: #f8f9fa; font-weight: bold; }
+    tr:nth-child(even) { background: #fcfcfd; }
+    .log-beli { color: #d97706; font-weight: 600; }
+    .log-menang { color: #28a745; font-weight: bold; }
+    .log-kalah { color: #dc3545; font-weight: bold; }
+
+    /* Overlay & Modal */
+    .overlay {
+      display: none; position: fixed; top: 0; left: 0; width: 100%; height: 100%;
+      background: rgba(0,0,0,0.55); justify-content: center; align-items: center; z-index: 1000;
+      padding: 15px;
+    }
+    .modal {
+      background: white; padding: 22px; border-radius: 12px; width: 100%; max-width: 400px;
+      box-shadow: 0 5px 20px rgba(0,0,0,0.2); text-align: center;
+    }
+    .modal h3 { margin-top: 0; color: #dc3545; }
+    .modal-info {
+      background: #f8f9fa; border: 1px solid #e9ecef; border-radius: 8px;
+      padding: 12px; margin: 14px 0; font-size: 14px;
+    }
+    .empty-state { text-align: center; color: #888; padding: 20px; }
+
+    @media (max-width: 600px) {
+      body { padding: 10px; }
+      h1 { font-size: 21px; }
+      .board {
+        grid-template-columns: repeat(auto-fit, minmax(105px, 1fr));
+        gap: 8px;
+      }
+      .card { padding: 10px 8px; gap: 6px; }
+      .card-header h3 { font-size: 18px; }
+      .skor { font-size: 26px; }
+      .info-row { flex-direction: column; align-items: center; gap: 3px; font-size: 11px; }
+      .card input[type="number"] { font-size: 14px; padding: 6px 4px; }
+      .controls { padding: 10px; gap: 8px; }
+      .controls input[type="text"] { flex: 1; min-width: 120px; }
+    }
+  </style>
+</head>
+<body>
+
+  <h1>Penghitung Skor Permainan</h1>
+  <p class="subtitle">Awal: <b>0</b> | <b>&gt; 75</b> (Mati) | <b>&lt; -75</b> (Menang)</p>
+
+  <!-- Form Tambah Pemain & Reset -->
+  <div class="controls">
+    <input type="text" id="namaPemain" placeholder="Nama (kosong = otomatis abjad)" onkeypress="if(event.key==='Enter') tambahPemain()">
+    <button class="btn-primary" onclick="tambahPemain()">+ Tambah</button>
+    <button class="btn-danger" onclick="resetSkorSemua()">Reset</button>
+  </div>
+
+  <!-- Area Kartu Pemain -->
+  <div class="board" id="board"></div>
+
+  <!-- 1 Tombol Tambah Global + Undo -->
+  <div class="submit-bar">
+    <button class="btn-success btn-lg" id="btnTambahSemua" onclick="prosesRonde()">
+      Tambah &amp; Hitung Ronde <span id="labelRonde">1</span>
+    </button>
+    <button class="btn-warning btn-undo" id="btnUndo" onclick="undoRonde()" style="display: none;">
+      &#8617; Undo / Batalkan Ronde Terakhir
+    </button>
+    <div class="submit-note">Wajib isi angka semua pemain aktif sebelum melanjutkan.</div>
+  </div>
+
+  <!-- Tabel Histori Penginputan -->
+  <div class="history-section">
+    <h2>Histori Penginputan (Crosscheck)</h2>
+    <div class="table-wrap">
+      <table>
+        <thead>
+          <tr>
+            <th style="width: 72px;">Ronde</th>
+            <th>Detail Penginputan &amp; Perubahan Skor</th>
+          </tr>
+        </thead>
+        <tbody id="historyBody">
+          <tr><td colspan="2" class="empty-state">Belum ada histori penginputan.</td></tr>
+        </tbody>
+      </table>
+    </div>
+  </div>
+
+  <!-- Pop-up / Modal untuk Beli ke-2 (Pilihan) -->
+  <div class="overlay" id="overlayModal">
+    <div class="modal">
+      <h3 id="judulModal">Kartu Mati Lagi!</h3>
+      <p id="pesanModal"></p>
+      <div class="modal-info" id="infoTargetBeli"></div>
+      <div style="display: flex; gap: 10px; justify-content: center; flex-wrap: wrap;">
+        <button class="btn-success" onclick="konfirmasiBeliKe2(true)">Ya, Beli Tertinggi</button>
+        <button class="btn-danger" onclick="konfirmasiBeliKe2(false)">Tidak, Kalah</button>
+      </div>
+    </div>
+  </div>
+
+  <script>
+    let pemainList = [
+      { id: 1, nama: 'A', skor: 0, beli: 0, status: 'Aman' },
+      { id: 2, nama: 'B', skor: 0, beli: 0, status: 'Aman' },
+      { id: 3, nama: 'C', skor: 0, beli: 0, status: 'Aman' }
+    ];
+    let nextId = 4;
+    let ronde = 1;
+    let historyList = [];
+    let snapshotStack = [];
+
+    let antreanPilihanBeli = [];
+    let currentLogRonde = [];
+    let currentRondeNum = 1;
+    let pendingSnapshot = null;
+
+    function escapeHtml(text) {
+      const div = document.createElement('div');
+      div.textContent = text;
+      return div.innerHTML;
+    }
+
+    function namaAbjadBerikutnya() {
+      const abjad = 'ABCDEFGHIJKLMNOPQRSTUVWXYZ';
+      const terpakai = new Set(pemainList.map(p => p.nama.toUpperCase()));
+      for (const huruf of abjad) {
+        if (!terpakai.has(huruf)) return huruf;
+      }
+      return `P${nextId}`;
+    }
+
+    function renderBoard(prefillInputs = null) {
+      const board = document.getElementById('board');
+      board.innerHTML = '';
+
+      if (pemainList.length === 0) {
+        board.innerHTML = '<div class="empty-state" style="grid-column:1/-1;">Belum ada pemain. Tambahkan pemain di atas!</div>';
+      } else {
+        pemainList.forEach(p => {
+          const isSelesai = p.status === 'Menang' || p.status === 'Kalah';
+          const cardClass = p.status === 'Menang' ? 'menang' : (p.status === 'Kalah' ? 'kalah' : '');
+          const badgeClass = p.status === 'Menang' ? 'badge-menang' : (p.status === 'Kalah' ? 'badge-kalah' : 'badge-aman');
+          const nilaiAwal = (!isSelesai && prefillInputs && Object.prototype.hasOwnProperty.call(prefillInputs, p.id))
+            ? ` value="${prefillInputs[p.id]}"`
+            : '';
+
+          const card = document.createElement('div');
+          card.className = `card ${cardClass}`;
+          card.innerHTML = `
+            <div class="card-header">
+              <h3>${escapeHtml(p.nama)}</h3>
+              <button class="btn-hapus" title="Hapus pemain" onclick="hapusPemain(${p.id})">&times;</button>
+            </div>
+            <div class="skor">${p.skor}</div>
+            <div class="info-row">
+              <span>Beli: <b>${p.beli}/2</b></span>
+              <span class="badge ${badgeClass}">${p.status}</span>
+            </div>
+            <input type="number" id="input-${p.id}" placeholder="${isSelesai ? 'Selesai' : '+/-'}"${nilaiAwal} ${isSelesai ? 'disabled' : ''}>
+          `;
+          board.appendChild(card);
+        });
+      }
+
+      document.getElementById('labelRonde').textContent = ronde;
+      const adaAktif = pemainList.some(p => p.status === 'Aman');
+      document.getElementById('btnTambahSemua').disabled = !adaAktif;
+
+      const btnUndo = document.getElementById('btnUndo');
+      if (snapshotStack.length > 0) {
+        btnUndo.style.display = 'inline-block';
+        btnUndo.innerHTML = `&#8617; Undo Ronde ${ronde - 1}`;
+      } else {
+        btnUndo.style.display = 'none';
+      }
+    }
+
+    function renderHistory() {
+      const tbody = document.getElementById('historyBody');
+      if (historyList.length === 0) {
+        tbody.innerHTML = '<tr><td colspan="2" class="empty-state">Belum ada histori penginputan.</td></tr>';
+        return;
+      }
+      tbody.innerHTML = '';
+      [...historyList].reverse().forEach(item => {
+        const tr = document.createElement('tr');
+        tr.innerHTML = `
+          <td><b>R${item.ronde}</b></td>
+          <td>${item.logs.map(l => `<div>${l}</div>`).join('')}</td>
+        `;
+        tbody.appendChild(tr);
+      });
+    }
+
+    function tambahPemain() {
+      const input = document.getElementById('namaPemain');
+      const nama = input.value.trim() || namaAbjadBerikutnya();
+
+      pemainList.push({
+        id: nextId++,
+        nama: nama,
+        skor: 0,
+        beli: 0,
+        status: 'Aman'
+      });
+      input.value = '';
+      renderBoard();
+    }
+
+    function hapusPemain(id) {
+      if (confirm('Hapus pemain ini?')) {
+        pemainList = pemainList.filter(p => p.id !== id);
+        renderBoard();
+      }
+    }
+
+    function resetSkorSemua() {
+      if (confirm('Reset semua skor ke 0, status ke Aman, dan hapus histori?')) {
+        pemainList.forEach(p => {
+          p.skor = 0;
+          p.beli = 0;
+          p.status = 'Aman';
+        });
+        ronde = 1;
+        historyList = [];
+        snapshotStack = [];
+        renderBoard();
+        renderHistory();
+      }
+    }
+
+    function undoRonde() {
+      if (snapshotStack.length === 0) return;
+      if (!confirm(`Batalkan hasil Ronde ${ronde - 1} dan kembalikan inputannya ke form?`)) return;
+
+      const lastState = snapshotStack.pop();
+      pemainList = lastState.pemainList;
+      ronde = lastState.ronde;
+      historyList.pop();
+
+      renderBoard(lastState.inputMap || null);
+      renderHistory();
+    }
+
+    function cariLawanTertinggiValid(idPemainMati) {
+      const kandidat = pemainList.filter(
+        item => item.id !== idPemainMati && item.status === 'Aman' && item.skor <= 75
+      );
+      if (kandidat.length === 0) return null;
+
+      kandidat.sort((a, b) => b.skor - a.skor);
+      return kandidat[0];
+    }
+
+    function prosesRonde() {
+      const pemainAktif = pemainList.filter(p => p.status === 'Aman');
+      if (pemainAktif.length === 0) return;
+
+      const inputMap = {};
+      for (const p of pemainAktif) {
+        const el = document.getElementById(`input-${p.id}`);
+        const valStr = el.value.trim();
+        if (valStr === '' || isNaN(parseInt(valStr, 10))) {
+          alert(`Skor untuk "${p.nama}" belum diisi!`);
+          el.focus();
+          return;
+        }
+        inputMap[p.id] = parseInt(valStr, 10);
+      }
+
+      pendingSnapshot = {
+        pemainList: JSON.parse(JSON.stringify(pemainList)),
+        ronde: ronde,
+        inputMap: { ...inputMap }
+      };
+
+      currentRondeNum = ronde;
+      currentLogRonde = [];
+      antreanPilihanBeli = [];
+
+      pemainAktif.forEach(p => {
+        const skorLama = p.skor;
+        const delta = inputMap[p.id];
+        p.skor += delta;
+        const tanda = delta >= 0 ? `+${delta}` : `${delta}`;
+        currentLogRonde.push(
+          `<b>${escapeHtml(p.nama)}</b>: ${skorLama} (${tanda}) &rarr; <b>${p.skor}</b>`
+        );
+      });
+
+      pemainAktif.forEach(p => {
+        if (p.skor < -75) {
+          p.status = 'Menang';
+          currentLogRonde.push(
+            `<span class="log-menang">&rarr; ${escapeHtml(p.nama)} MENANG (skor ${p.skor} &lt; -75)!</span>`
+          );
+        }
+      });
+
+      const masihBerjalan = pemainList.filter(p => p.status === 'Aman');
+      const selamat = masihBerjalan.filter(p => p.skor <= 75);
+      const matiRondeIni = masihBerjalan.filter(p => p.skor > 75);
+
+      if (matiRondeIni.length > 0 && selamat.length <= 1) {
+        matiRondeIni.forEach(p => {
+          p.status = 'Kalah';
+          currentLogRonde.push(
+            `<span class="log-kalah">&rarr; ${escapeHtml(p.nama)} mati (${p.skor}) &mdash; tidak bisa beli karena sisa pemain &le; 75 tinggal ${selamat.length}. KALAH!</span>`
+          );
+        });
+
+        if (selamat.length === 1) {
+          const pemenang = selamat[0];
+          pemenang.status = 'Menang';
+          currentLogRonde.push(
+            `<span class="log-menang">&rarr; ${escapeHtml(pemenang.nama)} MENANG otomatis (satu-satunya pemain tersisa &le; 75)!</span>`
+          );
+        }
+
+        selesaikanRonde();
+        return;
+      }
+
+      matiRondeIni.forEach(p => {
+        if (p.beli === 0) {
+          const target = cariLawanTertinggiValid(p.id);
+          if (!target) {
+            p.status = 'Kalah';
+            currentLogRonde.push(
+              `<span class="log-kalah">&rarr; ${escapeHtml(p.nama)} mati (${p.skor}), tidak ada lawan &le; 75. KALAH!</span>`
+            );
+          } else {
+            const skorMati = p.skor;
+            p.skor = target.skor;
+            p.beli = 1;
+            currentLogRonde.push(
+              `<span class="log-beli">&rarr; ${escapeHtml(p.nama)} mati (${skorMati}) &mdash; Wajib Beli ke-1: copy dari ${escapeHtml(target.nama)} (${target.skor})</span>`
+            );
+          }
+        } else if (p.beli === 1) {
+          const target = cariLawanTertinggiValid(p.id);
+          if (!target) {
+            p.status = 'Kalah';
+            currentLogRonde.push(
+              `<span class="log-kalah">&rarr; ${escapeHtml(p.nama)} mati lagi (${p.skor}), tidak ada lawan &le; 75. KALAH!</span>`
+            );
+          } else {
+            antreanPilihanBeli.push({ pemain: p, target: target, skorMati: p.skor });
+          }
+        } else {
+          p.status = 'Kalah';
+          currentLogRonde.push(
+            `<span class="log-kalah">&rarr; ${escapeHtml(p.nama)} mati (${p.skor}) setelah 2x beli. KALAH!</span>`
+          );
+        }
+      });
+
+      if (antreanPilihanBeli.length > 0) {
+        tampilkanModalBeliKe2();
+      } else {
+        selesaikanRonde();
+      }
+    }
+
+    function tampilkanModalBeliKe2() {
+      const item = antreanPilihanBeli[0];
+      document.getElementById('judulModal').textContent = `${item.pemain.nama} Mati Lagi! (${item.skorMati})`;
+      document.getElementById('pesanModal').textContent =
+        'Kesempatan Beli ke-2 (Pilihan). Copy skor tertinggi lawan maksimal 75?';
+      document.getElementById('infoTargetBeli').innerHTML =
+        `Target Tertinggi (&le; 75): <b>${escapeHtml(item.target.nama)}</b> (<b>${item.target.skor}</b>)`;
+      document.getElementById('overlayModal').style.display = 'flex';
+    }
+
+    function konfirmasiBeliKe2(setuju) {
+      const item = antreanPilihanBeli.shift();
+      document.getElementById('overlayModal').style.display = 'none';
+
+      if (setuju) {
+        item.pemain.skor = item.target.skor;
+        item.pemain.beli = 2;
+        currentLogRonde.push(
+          `<span class="log-beli">&rarr; ${escapeHtml(item.pemain.nama)} mati (${item.skorMati}) &mdash; Pilih Beli ke-2: copy dari ${escapeHtml(item.target.nama)} (${item.target.skor})</span>`
+        );
+      } else {
+        item.pemain.status = 'Kalah';
+        currentLogRonde.push(
+          `<span class="log-kalah">&rarr; ${escapeHtml(item.pemain.nama)} menolak Beli ke-2. KALAH!</span>`
+        );
+      }
+
+      if (antreanPilihanBeli.length > 0) {
+        tampilkanModalBeliKe2();
+      } else {
+        selesaikanRonde();
+      }
+    }
+
+    function selesaikanRonde() {
+      if (pendingSnapshot) {
+        snapshotStack.push(pendingSnapshot);
+        pendingSnapshot = null;
+      }
+      historyList.push({
+        ronde: currentRondeNum,
+        logs: currentLogRonde
+      });
+      ronde += 1;
+      renderBoard();
+      renderHistory();
+    }
+
+    renderBoard();
+    renderHistory();
+  </script>
+</body>
+</html>
